@@ -4425,32 +4425,68 @@ namespace inst::ui {
             if (Down & HidNpadButton_X) {
                 this->startRemote(true);
             }
-            if (Down & HidNpadButton_L) {
-                if (this->remoteSections.size() > 1) {
-                    this->selectedSectionIndex = (this->selectedSectionIndex - 1 + (int)this->remoteSections.size()) % (int)this->remoteSections.size();
-                    this->searchQuery.clear();
-                    this->remoteGridIndex = 0;
-                    this->remoteGridPage = -1;
-                    this->gridSelectedIndex = 0;
-                    this->gridPage = -1;
-                    this->ensureSaveSyncSectionLoaded();
-                    this->updateSectionText();
-                    this->updateButtonsText();
-                    this->drawMenuItems(false);
+            {
+                const bool lHeld = (Held & HidNpadButton_L) != 0;
+                const bool rHeld = (Held & HidNpadButton_R) != 0;
+                const bool holdingOneSide = (lHeld != rHeld); // exactly one of L/R held, not both/neither
+                int pageDirection = 0;
+                bool pageMoved = false;
+
+                if (Down & HidNpadButton_L) {
+                    pageDirection = -1;
+                    pageMoved = true;
+                } else if (Down & HidNpadButton_R) {
+                    pageDirection = 1;
+                    pageMoved = true;
                 }
-            }
-            if (Down & HidNpadButton_R) {
-                if (this->remoteSections.size() > 1) {
-                    this->selectedSectionIndex = (this->selectedSectionIndex + 1) % (int)this->remoteSections.size();
-                    this->searchQuery.clear();
-                    this->remoteGridIndex = 0;
-                    this->remoteGridPage = -1;
-                    this->gridSelectedIndex = 0;
-                    this->gridPage = -1;
-                    this->ensureSaveSyncSectionLoaded();
-                    this->updateSectionText();
-                    this->updateButtonsText();
-                    this->drawMenuItems(false);
+
+                if (pageMoved) {
+                    // Fresh press: start/refresh the hold timer.
+                    this->gridPageHoldDirection = pageDirection;
+                    this->gridPageHoldStartTick = armGetSystemTick();
+                    this->gridPageLastHoldTick = this->gridPageHoldStartTick;
+                } else if (!holdingOneSide) {
+                    // Neither held, or both held at once: cancel any repeat in progress.
+                    this->gridPageHoldDirection = 0;
+                    this->gridPageHoldStartTick = 0;
+                    this->gridPageLastHoldTick = 0;
+                } else {
+                    // Held continuously: fire repeated page jumps after an initial delay.
+                    const int direction = rHeld ? 1 : -1;
+                    const u64 now = armGetSystemTick();
+                    if (this->gridPageHoldDirection != direction || this->gridPageHoldStartTick == 0) {
+                        this->gridPageHoldDirection = direction;
+                        this->gridPageHoldStartTick = now;
+                        this->gridPageLastHoldTick = now;
+                    } else {
+                        const u64 freq = armGetSystemTickFreq();
+                        const u64 delayTicks = (freq * 350) / 1000;
+                        const u64 repeatTicks = (freq * 120) / 1000;
+                        if (now - this->gridPageHoldStartTick >= delayTicks && now - this->gridPageLastHoldTick >= repeatTicks) {
+                            pageDirection = direction;
+                            pageMoved = true;
+                            this->gridPageLastHoldTick = now;
+                        }
+                    }
+                }
+
+                if (pageMoved && !this->visibleItems.empty()) {
+                    int lastIndex = (int)this->visibleItems.size() - 1;
+                    int newIndex = this->remoteGridIndex + pageDirection * kGridItemsPerPage;
+                    if (newIndex < 0) newIndex = 0;
+                    if (newIndex > lastIndex) newIndex = lastIndex;
+                    if (newIndex != this->remoteGridIndex) {
+                        const bool repeatedMove = (Down & (HidNpadButton_L | HidNpadButton_R)) == 0;
+                        this->remoteGridIndex = newIndex;
+                        if (repeatedMove)
+                            inst::util::playNavigationClick();
+                        if (this->isInstalledSection()) {
+                            this->gridSelectedIndex = this->remoteGridIndex;
+                            this->updateInstalledGrid();
+                        } else {
+                            this->updateRemoteGrid();
+                        }
+                    }
                 }
             }
             if (Down & HidNpadButton_ZR) {
@@ -4615,7 +4651,66 @@ namespace inst::ui {
                 }
             }
         }
-        if (Down & HidNpadButton_L) {
+        {
+            const bool lHeld = (Held & HidNpadButton_L) != 0;
+            const bool rHeld = (Held & HidNpadButton_R) != 0;
+            const bool holdingOneSide = (lHeld != rHeld); // exactly one of L/R held, not both/neither
+            int pageDirection = 0;
+            bool pageMoved = false;
+
+            if (Down & HidNpadButton_L) {
+                pageDirection = -1;
+                pageMoved = true;
+            } else if (Down & HidNpadButton_R) {
+                pageDirection = 1;
+                pageMoved = true;
+            }
+
+            if (pageMoved) {
+                // Fresh press: start/refresh the hold timer.
+                this->listPageHoldDirection = pageDirection;
+                this->listPageHoldStartTick = armGetSystemTick();
+                this->listPageLastHoldTick = this->listPageHoldStartTick;
+            } else if (!holdingOneSide) {
+                // Neither held, or both held at once: cancel any repeat in progress.
+                this->listPageHoldDirection = 0;
+                this->listPageHoldStartTick = 0;
+                this->listPageLastHoldTick = 0;
+            } else {
+                // Held continuously: fire repeated page jumps after an initial delay.
+                const int direction = rHeld ? 1 : -1;
+                const u64 now = armGetSystemTick();
+                if (this->listPageHoldDirection != direction || this->listPageHoldStartTick == 0) {
+                    this->listPageHoldDirection = direction;
+                    this->listPageHoldStartTick = now;
+                    this->listPageLastHoldTick = now;
+                } else {
+                    const u64 freq = armGetSystemTickFreq();
+                    const u64 delayTicks = (freq * 350) / 1000;
+                    const u64 repeatTicks = (freq * 120) / 1000;
+                    if (now - this->listPageHoldStartTick >= delayTicks && now - this->listPageLastHoldTick >= repeatTicks) {
+                        pageDirection = direction;
+                        pageMoved = true;
+                        this->listPageLastHoldTick = now;
+                    }
+                }
+            }
+
+            if (pageMoved && !this->menu->GetItems().empty()) {
+                int currentIndex = this->menu->GetSelectedIndex();
+                int lastIndex = (int)this->menu->GetItems().size() - 1;
+                int newIndex = currentIndex + pageDirection * this->menu->GetNumberOfItemsToShow();
+                if (newIndex < 0) newIndex = 0;
+                if (newIndex > lastIndex) newIndex = lastIndex;
+                if (newIndex != currentIndex) {
+                    const bool repeatedMove = (Down & (HidNpadButton_L | HidNpadButton_R)) == 0;
+                    this->menu->SetSelectedIndex(newIndex);
+                    if (repeatedMove)
+                        inst::util::playNavigationClick();
+                }
+            }
+        }
+        if (Down & HidNpadButton_Left) {
             if (this->remoteSections.size() > 1) {
                 this->selectedSectionIndex = (this->selectedSectionIndex - 1 + (int)this->remoteSections.size()) % (int)this->remoteSections.size();
                 this->searchQuery.clear();
@@ -4629,7 +4724,7 @@ namespace inst::ui {
                 this->drawMenuItems(false);
             }
         }
-        if (Down & HidNpadButton_R) {
+        if (Down & HidNpadButton_Right) {
             if (this->remoteSections.size() > 1) {
                 this->selectedSectionIndex = (this->selectedSectionIndex + 1) % (int)this->remoteSections.size();
                 this->searchQuery.clear();

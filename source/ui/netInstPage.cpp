@@ -224,6 +224,63 @@ namespace inst::ui {
             netInstStuff::OnUnwound();
             mainApp->LoadLayout(mainApp->mainPage);
         }
+        {
+            const bool zlHeld = (Held & HidNpadButton_ZL) != 0;
+            const bool zrHeld = (Held & HidNpadButton_ZR) != 0;
+            const bool holdingOneSide = (zlHeld != zrHeld); // exactly one of ZL/ZR held, not both/neither
+            int pageDirection = 0;
+            bool pageMoved = false;
+
+            if (Down & HidNpadButton_ZL) {
+                pageDirection = -1;
+                pageMoved = true;
+            } else if (Down & HidNpadButton_ZR) {
+                pageDirection = 1;
+                pageMoved = true;
+            }
+
+            if (pageMoved) {
+                // Fresh press: start/refresh the hold timer.
+                this->pageHoldDirection = pageDirection;
+                this->pageHoldStartTick = armGetSystemTick();
+                this->pageLastHoldTick = this->pageHoldStartTick;
+            } else if (!holdingOneSide) {
+                // Neither held, or both held at once: cancel any repeat in progress.
+                this->pageHoldDirection = 0;
+                this->pageHoldStartTick = 0;
+                this->pageLastHoldTick = 0;
+            } else {
+                // Held continuously: fire repeated page jumps after an initial delay.
+                const int direction = zrHeld ? 1 : -1;
+                const u64 now = armGetSystemTick();
+                if (this->pageHoldDirection != direction || this->pageHoldStartTick == 0) {
+                    this->pageHoldDirection = direction;
+                    this->pageHoldStartTick = now;
+                    this->pageLastHoldTick = now;
+                } else {
+                    const u64 freq = armGetSystemTickFreq();
+                    const u64 delayTicks = (freq * 350) / 1000;
+                    const u64 repeatTicks = (freq * 120) / 1000;
+                    if (now - this->pageHoldStartTick >= delayTicks && now - this->pageLastHoldTick >= repeatTicks) {
+                        pageDirection = direction;
+                        pageMoved = true;
+                        this->pageLastHoldTick = now;
+                    }
+                }
+            }
+
+            if (pageMoved && !this->menu->GetItems().empty()) {
+                int currentIndex = this->menu->GetSelectedIndex();
+                int lastIndex = (int)this->menu->GetItems().size() - 1;
+                int newIndex = currentIndex + pageDirection * this->menu->GetNumberOfItemsToShow();
+                if (newIndex < 0) newIndex = 0;
+                if (newIndex > lastIndex) newIndex = lastIndex;
+                if (newIndex != currentIndex) {
+                    this->menu->SetSelectedIndex(newIndex);
+                    inst::util::playNavigationClick();
+                }
+            }
+        }
         if ((Down & HidNpadButton_A) || (Up & TouchPseudoKey)) {
             this->selectTitle(this->menu->GetSelectedIndex());
             if (this->menu->GetItems().size() == 1 && this->selectedUrls.size() == 1) {
