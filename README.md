@@ -1,4 +1,5 @@
 # CyberFoil
+[![Latest version](https://img.shields.io/github/v/release/luketanti/CyberFoil?label=version)](https://github.com/luketanti/CyberFoil/releases/latest)
 ![GitHub all releases downloads](https://img.shields.io/github/downloads/luketanti/CyberFoil/total)
 ![GitHub latest release downloads](https://img.shields.io/github/downloads/luketanti/CyberFoil/latest/total)
 [![Discord](https://img.shields.io/badge/Discord-Join%20Server-5865F2?logo=discord&logoColor=white)](https://discord.gg/gGy7hWxJeP)
@@ -14,6 +15,12 @@
 - Shows local console saves and remote server save data backups in a dedicated `Saves` section.
 - Upload supports version notes.
 - Download/delete of remote save data backups supports per-version selection with an in-page selector layout.
+
+## Cheats (Currently only works with AeroFoil)
+- Browse cheats published by a compatible AeroFoil server in the dedicated `Cheats` section.
+- Download and install individual cheats, or install all available cheats at once.
+- Cheats are installed to `atmosphere/contents/<title-id>/cheats/<build-id>.txt`.
+- Manage local cheats: view, create, edit, and delete cheat files; upload edited cheats to AeroFoil when permitted.
 
 ## Offline Metadata/Icons
 - CyberFoil can use local title metadata and local icons from `sdmc:/switch/CyberFoil/offline_db/`.
