@@ -51,6 +51,9 @@ namespace inst::ui {
             bool hasLastTap = false;
             int lastTapIndex = -1;
             std::chrono::steady_clock::time_point lastTapTime{};
+            int pageHoldDirection = 0;
+            u64 pageHoldStartTick = 0;
+            u64 pageLastHoldTick = 0;
             pu::ui::elm::Menu::Ref menu;
             Image::Ref infoImage;
             void setButtonsText(const std::string& text);

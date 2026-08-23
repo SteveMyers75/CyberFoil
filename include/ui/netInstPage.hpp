@@ -42,6 +42,9 @@ namespace inst::ui {
             Rectangle::Ref topRect;
             Rectangle::Ref infoRect;
             Rectangle::Ref botRect;
+            int pageHoldDirection = 0;
+            u64 pageHoldStartTick = 0;
+            u64 pageLastHoldTick = 0;
             pu::ui::elm::Menu::Ref menu;
             Image::Ref infoImage;
             void setButtonsText(const std::string& text);

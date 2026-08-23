@@ -127,6 +127,12 @@ namespace inst::ui {
             int holdDirection = 0;
             u64 holdStartTick = 0;
             u64 lastHoldTick = 0;
+            int gridPageHoldDirection = 0;
+            u64 gridPageHoldStartTick = 0;
+            u64 gridPageLastHoldTick = 0;
+            int listPageHoldDirection = 0;
+            u64 listPageHoldStartTick = 0;
+            u64 listPageLastHoldTick = 0;
             int listMarqueeIndex = -1;
             int listVisibleTopIndex = 0;
             int listPrevSelectedIndex = -1;
